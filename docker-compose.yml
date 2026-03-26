@@ -1,0 +1,43 @@
+version: "3.8"
+
+services:
+
+  db:
+    image: postgres:15
+    container_name: health_db
+    environment:
+      POSTGRES_DB: healthdb
+      POSTGRES_USER: healthadmin
+      POSTGRES_PASSWORD: health123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthadmin -d healthdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: health_pipeline
+    user: vasanth
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: healthdb
+      DB_USER: healthadmin
+      DB_PASSWORD: health123
+    volumes:
+      # Windows D:\ drive folder mounted inside container
+      - D:\docker_images\patient-pipelines3_local:/home/vasanth/patient-pipeline/s3_local
+      - D:\docker_images\patient-pipelineslogs:/home/vasanth/patient-pipeline/logs
+      - D:\docker_images\patient-pipeline\queue:/home/vasanth/patient-pipeline/queue
+      - D:\docker_images\patient-pipeline\data:/home/vasanth/patient-pipeline/data
+
+volumes:
+  pgdata:
